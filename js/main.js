@@ -3,10 +3,7 @@
    Navegación, hero bg, galería, lightbox, animaciones, formulario
    ============================================================ */
 
-/* ===== APPS SCRIPT URL — REEMPLAZA ESTE VALOR =====
-   Pega aquí la URL de tu Google Apps Script Web App.
-   Ejemplo: https://script.google.com/macros/s/AKfyc.../exec  */
-const APPS_SCRIPT_URL = '[APPS_SCRIPT_URL]';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwCfCA3iapU85VuIW7lsJ4_qkI6y2bk98doQQcAuDFG_0uNqrAK5FG2f_NKs13FWoab/exec';
 
 /* ============================================================
    HEADER — compactar al scroll
@@ -378,51 +375,44 @@ function validateForm() {
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
 
-  // Honeypot
+  // Honeypot anti-spam
   if (document.getElementById('hp-field').value) return;
 
   if (!validateForm()) return;
-
-  // Si no se ha configurado el endpoint, avisa y redirige a WhatsApp
-  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL === '[APPS_SCRIPT_URL]') {
-    const nombre   = document.getElementById('nombre').value.trim();
-    const telefono = document.getElementById('telefono').value.trim();
-    const servicio = document.getElementById('servicio').value;
-    const ubicacion= document.getElementById('ubicacion').value.trim();
-    const detalle  = document.getElementById('detalle').value.trim();
-
-    const msg = encodeURIComponent(
-      `Hola, me llamo ${nombre}.\nTeléfono: +507 ${telefono}\nServicio: ${servicio || 'No especificado'}\nUbicación: ${ubicacion || 'No indicada'}\nDetalle: ${detalle || 'Sin detalle'}`
-    );
-    window.open(`https://wa.me/50766317023?text=${msg}`, '_blank');
-    return;
-  }
 
   setLoading(true);
   showMsg(formSuccess, false);
   showMsg(formError, false);
 
-  const data = {
+  const params = new URLSearchParams({
     nombre:    document.getElementById('nombre').value.trim(),
-    telefono:  '+507 ' + document.getElementById('telefono').value.trim(),
+    whatsapp:  '+507 ' + document.getElementById('telefono').value.trim(),
     servicio:  document.getElementById('servicio').value,
     ubicacion: document.getElementById('ubicacion').value.trim(),
     detalle:   document.getElementById('detalle').value.trim(),
     estimado:  document.getElementById('estimado_calculadora').value,
     fecha:     new Date().toLocaleString('es-PA'),
-  };
+  });
 
   try {
     await fetch(APPS_SCRIPT_URL, {
       method: 'POST',
       mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: params,
     });
     form.reset();
     document.getElementById('estimado_calculadora').value = '';
     showMsg(formSuccess, true);
   } catch {
+    const nombre   = document.getElementById('nombre').value.trim();
+    const telefono = document.getElementById('telefono').value.trim();
+    const servicio = document.getElementById('servicio').value;
+    const detalle  = document.getElementById('detalle').value.trim();
+    const msg = encodeURIComponent(
+      `Hola, me llamo ${nombre}.\nTeléfono: +507 ${telefono}\nServicio: ${servicio || 'No especificado'}\nDetalle: ${detalle || 'Sin detalle'}`
+    );
+    document.getElementById('form-error').innerHTML =
+      `Hubo un error al enviar. <a href="https://wa.me/50766317023?text=${msg}" target="_blank" rel="noopener" style="color:#fca5a5;text-decoration:underline">Escríbenos por WhatsApp</a> como alternativa.`;
     showMsg(formError, true);
   } finally {
     setLoading(false);
